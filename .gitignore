@@ -5,3 +5,20 @@
 tags
 node_modules
 __pycache__
+
+
+# Secrets et environnement
+.env
+.env.*
+!.env.example
+
+# Logs, tests, builds
+*.log
+.pytest_cache/
+.coverage
+build/
+dist/
+
+# Éditeurs
+.vscode/
+.idea/
