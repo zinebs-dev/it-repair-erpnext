@@ -1,33 +1,30 @@
-### IT Repair
+# IT Repair
 
-gestion des réparations de matériel informatique
+App Frappe pour ERPNext v15 de gestion des réparations de matériel informatique (équipements, demandes de réparation, pièces utilisées).
 
-### Installation
+Projet réalisé à deux étudiantes.
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
+## Installation
 
-```bash
-cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch develop
-bench install-app it_repair
-```
+Prérequis : un bench Frappe v15 avec ERPNext installé (Python 3.11, Node 18).
 
-### Contributing
+1. Depuis le dossier du bench : `bench get-app https://github.com/zinebs-dev/it-repair-erpnext.git --branch main`
+2. Vérifier que `apps/it_repair` existe : `ls apps`
+3. Installer l'app sur le site : `bench --site <site> install-app it_repair`
+4. Migrer le site : `bench --site <site> migrate`
 
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
+Vérification : `bench --site <site> list-apps` affiche `it_repair`.
 
-```bash
-cd apps/it_repair
-pre-commit install
-```
+## Convention Git
 
-Pre-commit is configured to use the following tools for checking and formatting your code:
+- Branche : `feature/<module>-<sujet>` (ex. `feature/m1-serie-unique`)
+- Commit : `type(module): description` (ex. `feat(m1): refuser les n° de série en double`)
+- Aucun push direct sur `main` : fusion uniquement par pull request relue et approuvée par l'autre étudiante.
+- Après chaque `git pull` : migrer le site avec `bench --site <site> migrate`.
 
-- ruff
-- eslint
-- prettier
-- pyupgrade
+## Propriété des DocTypes
 
-### License
+Chaque DocType a une seule propriétaire, qui seule le modifie. Frappe réécrit tout le JSON d'un DocType à chaque modification, ce qui provoque des conflits Git. Pour un changement sur le DocType de l'autre, ouvrir une issue ou lui demander.
+## Licence
 
-mit
+MIT (voir `license.txt`).
