@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-12-10 17:35:41.531376",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "dateheure_section",
+  "log_datetime",
+  "utilisateur_section",
+  "user",
+  "ancien_statut_section",
+  "old_status",
+  "nouveau_statut_section",
+  "new_status",
+  "commentaire_section",
+  "comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "log_datetime",
+   "fieldtype": "Datetime",
+   "label": "log_datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dateheure_section",
+   "fieldtype": "Section Break",
+   "label": "Date/heure"
+  },
+  {
+   "fieldname": "utilisateur_section",
+   "fieldtype": "Section Break",
+   "label": "Utilisateur"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "user",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ancien_statut_section",
+   "fieldtype": "Section Break",
+   "label": "Ancien statut"
+  },
+  {
+   "fieldname": "old_status",
+   "fieldtype": "Data",
+   "label": "old_status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "nouveau_statut_section",
+   "fieldtype": "Section Break",
+   "label": "Nouveau statut",
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_status",
+   "fieldtype": "Data",
+   "label": "new_status"
+  },
+  {
+   "fieldname": "commentaire_section",
+   "fieldtype": "Section Break",
+   "label": "Commentaire"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "comment"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-10 17:57:51.601496",
+ "modified_by": "Administrator",
+ "module": "IT Repair",
+ "name": "ITR Repair Log",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
