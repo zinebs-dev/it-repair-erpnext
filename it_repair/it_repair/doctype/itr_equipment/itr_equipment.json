@@ -35,6 +35,7 @@
   {
    "fieldname": "brand",
    "fieldtype": "Data",
+   "in_standard_filter": 1,
    "label": "Marque"
   },
   {
@@ -45,12 +46,14 @@
   {
    "fieldname": "serial_no",
    "fieldtype": "Data",
+   "in_standard_filter": 1,
    "label": "Num\u00e9ro de s\u00e9rie"
   },
   {
    "fieldname": "customer",
    "fieldtype": "Link",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Client",
    "options": "Customer",
    "reqd": 1
@@ -78,7 +81,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-11 15:07:08.361771",
+ "modified": "2026-12-11 22:15:11.479846",
  "modified_by": "Administrator",
  "module": "IT Repair",
  "name": "ITR Equipment",
@@ -100,7 +103,9 @@
  ],
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
+ "search_fields": "serial_no,brand,customer",
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": []
+ "states": [],
+ "title_field": "equipment_name"
 }
