@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "autoname": "format:REP-{#####}",
+ "creation": "2026-12-14 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "equipment",
+  "customer",
+  "request_date",
+  "priority",
+  "status",
+  "reported_problem",
+  "diagnosis",
+  "technician",
+  "closing_date",
+  "total_parts_cost",
+  "parts",
+  "log"
+ ],
+ "fields": [
+  {"fieldname": "equipment", "fieldtype": "Link", "label": "Équipement", "options": "ITR Equipment", "reqd": 1},
+  {"fieldname": "customer", "fieldtype": "Link", "label": "Client", "options": "Customer", "read_only": 1, "fetch_from": "equipment.customer"},
+  {"fieldname": "request_date", "fieldtype": "Date", "label": "Date de demande", "default": "Today"},
+  {"fieldname": "priority", "fieldtype": "Select", "label": "Priorité", "options": "Basse\nNormale\nHaute\nUrgente", "default": "Normale"},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Statut", "options": "Nouvelle\nDiagnostiquée\nEn réparation\nAttente pièces\nTerminée\nClôturée\nAnnulée", "default": "Nouvelle", "read_only": 1},
+  {"fieldname": "reported_problem", "fieldtype": "Small Text", "label": "Problème signalé", "reqd": 1},
+  {"fieldname": "diagnosis", "fieldtype": "Text", "label": "Diagnostic"},
+  {"fieldname": "technician", "fieldtype": "Link", "label": "Technicien", "options": "User"},
+  {"fieldname": "closing_date", "fieldtype": "Date", "label": "Date de clôture", "read_only": 1},
+  {"fieldname": "total_parts_cost", "fieldtype": "Currency", "label": "Coût total des pièces", "read_only": 1},
+  {"fieldname": "parts", "fieldtype": "Table", "label": "Pièces", "options": "ITR Repair Part"},
+  {"fieldname": "log", "fieldtype": "Table", "label": "Journal", "options": "ITR Repair Log"}
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-14 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "IT Repair",
+ "name": "ITR Repair Request",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
