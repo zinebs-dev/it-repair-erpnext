@@ -30,7 +30,7 @@
   {"fieldname": "closing_date", "fieldtype": "Date", "label": "Date de clôture", "read_only": 1},
   {"fieldname": "total_parts_cost", "fieldtype": "Currency", "label": "Coût total des pièces", "read_only": 1},
   {"fieldname": "parts", "fieldtype": "Table", "label": "Pièces", "options": "ITR Repair Part"},
-  {"fieldname": "log", "fieldtype": "Table", "label": "Journal", "options": "ITR Repair Log"}
+  {"fieldname": "log", "fieldtype": "Table", "label": "Journal", "options": "ITR Repair Log", "read_only": 1, "no_copy": 1, "cannot_add_rows": 1, "cannot_delete_rows": 1}
  ],
  "index_web_pages_for_search": 1,
  "links": [],

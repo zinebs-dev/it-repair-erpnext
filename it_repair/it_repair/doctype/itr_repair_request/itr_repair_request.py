@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import today
+from frappe.utils import get_datetime, now_datetime, today
 
 # Transitions de statut autorisées (source de vérité).
 # Clôturée et Annulée sont des états finals : aucune sortie possible.
@@ -23,8 +23,11 @@ class ITRRepairRequest(Document):
         if self.is_new():
             self.status = "Nouvelle"
             self.validate_equipment_not_blocked()
+            self.initialiser_journal()
         else:
+            self.validate_journal_intact()
             self.validate_status_transition()
+            self.ajouter_entree_journal()
 
     def validate_reported_problem(self):
         # "Mandatory" laisse passer un texte fait uniquement d'espaces
@@ -81,3 +84,60 @@ class ITRRepairRequest(Document):
 
         if nouveau == "Clôturée":
             self.closing_date = today()
+
+    def initialiser_journal(self):
+        # Le journal est écrit uniquement par le contrôleur : on ignore toute ligne fournie
+        self.set("log", [])
+        self.append(
+            "log",
+            {
+                "log_datetime": now_datetime(),
+                "user": frappe.session.user,
+                "old_status": None,
+                "new_status": self.status,
+            },
+        )
+
+    def validate_journal_intact(self):
+        """Refuse tout ajout, suppression ou modification manuelle des lignes du journal."""
+        avant = self.get_doc_before_save()
+        if not avant:
+            return
+
+        def empreinte(lignes):
+            return [
+                (
+                    ligne.name,
+                    get_datetime(ligne.log_datetime) if ligne.log_datetime else None,
+                    ligne.user,
+                    ligne.old_status or "",
+                    ligne.new_status or "",
+                    ligne.comment or "",
+                )
+                for ligne in lignes
+            ]
+
+        if empreinte(avant.log) != empreinte(self.log):
+            frappe.throw(
+                _(
+                    "Le journal des statuts est géré automatiquement : il ne peut être ni modifié, ni complété, ni vidé à la main."
+                ),
+                title=_("Journal protégé"),
+            )
+
+    def ajouter_entree_journal(self):
+        avant = self.get_doc_before_save()
+        if not avant or avant.status == self.status:
+            return
+
+        self.append(
+            "log",
+            {
+                "log_datetime": now_datetime(),
+                "user": frappe.session.user,
+                "old_status": avant.status,
+                "new_status": self.status,
+                # Commentaire facultatif, fourni par l'action de statut via doc.flags
+                "comment": self.flags.get("status_comment"),
+            },
+        )
