@@ -5,6 +5,10 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import now_datetime, today
 
+from it_repair.it_repair.doctype.itr_repair_request.itr_repair_request import (
+	est_demande_verrouillee,
+)
+
 # Évite que le lanceur de tests crée les données de test ERPNext (Fiscal Year, etc.)
 test_ignore = ["Customer", "Item", "ITR Equipment", "User"]
 
@@ -161,3 +165,48 @@ class TestITRRepairRequest(FrappeTestCase):
 		demande.log[0].new_status = "Clôturée"
 		with self.assertRaises(frappe.ValidationError):
 			demande.save(ignore_permissions=True)
+
+	def test_modifier_cloturee_refuse(self):
+		demande = self.creer_demande()
+		self.amener_a(demande, "Clôturée")
+		demande.reported_problem = "Autre problème"
+		with self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
+
+	def test_modifier_annulee_refuse(self):
+		demande = self.creer_demande()
+		self.changer_statut(demande, "Annulée")
+		demande.priority = "Urgente"
+		with self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
+
+	def test_supprimer_en_reparation_refuse(self):
+		demande = self.creer_demande()
+		self.amener_a(demande, "En réparation")
+		with self.assertRaises(frappe.ValidationError):
+			frappe.delete_doc("ITR Repair Request", demande.name, ignore_permissions=True)
+		self.assertTrue(frappe.db.exists("ITR Repair Request", demande.name))
+
+	def test_supprimer_nouvelle_accepte(self):
+		demande = self.creer_demande()
+		frappe.delete_doc("ITR Repair Request", demande.name, ignore_permissions=True)
+		self.assertFalse(frappe.db.exists("ITR Repair Request", demande.name))
+
+	def test_supprimer_annulee_accepte(self):
+		demande = self.creer_demande()
+		self.changer_statut(demande, "Annulée")
+		frappe.delete_doc("ITR Repair Request", demande.name, ignore_permissions=True)
+		self.assertFalse(frappe.db.exists("ITR Repair Request", demande.name))
+
+	def test_etat_de_verrouillage_expose(self):
+		demande = self.creer_demande()
+		self.assertFalse(demande.est_verrouillee())
+		self.assertFalse(est_demande_verrouillee(demande.name))
+		self.changer_statut(demande, "Annulée")
+		self.assertTrue(demande.est_verrouillee())
+		self.assertTrue(est_demande_verrouillee(demande.name))
+
+	def test_cloturee_est_verrouillee(self):
+		demande = self.creer_demande()
+		self.amener_a(demande, "Clôturée")
+		self.assertTrue(est_demande_verrouillee(demande.name))
