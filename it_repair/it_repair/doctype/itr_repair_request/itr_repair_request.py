@@ -34,6 +34,7 @@ def est_demande_verrouillee(nom_demande):
 class ITRRepairRequest(Document):
     def validate(self):
         self.validate_reported_problem()
+        self.validate_parts()
         self.set_customer_from_equipment()
         if self.is_new():
             self.status = "Nouvelle"
@@ -77,6 +78,11 @@ class ITRRepairRequest(Document):
         # "Mandatory" laisse passer un texte fait uniquement d'espaces
         if not (self.reported_problem or "").strip():
             frappe.throw(_("Le problème signalé est obligatoire."))
+
+    def validate_parts(self):
+        # Frappe n'appelle pas validate() sur les lignes enfants : on le fait ici
+        for part in self.parts:
+            part.validate()
 
     def set_customer_from_equipment(self):
         if not self.equipment:
