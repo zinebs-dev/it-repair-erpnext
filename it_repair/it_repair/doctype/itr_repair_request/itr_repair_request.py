@@ -16,6 +16,21 @@ TRANSITIONS = {
 }
 
 
+# États dans lesquels la demande est entièrement verrouillée
+ETATS_VERROUILLES = ("Clôturée", "Annulée")
+# Seuls ces statuts permettent de supprimer la demande
+STATUTS_SUPPRIMABLES = ("Nouvelle", "Annulée")
+
+
+def est_demande_verrouillee(nom_demande):
+    """Indique si une demande est verrouillée (Clôturée ou Annulée).
+
+    Utilisable depuis un autre DocType, par exemple ITR Repair Part avec `self.parent`.
+    """
+    statut = frappe.db.get_value("ITR Repair Request", nom_demande, "status")
+    return statut in ETATS_VERROUILLES
+
+
 class ITRRepairRequest(Document):
     def validate(self):
         self.validate_reported_problem()
@@ -25,9 +40,38 @@ class ITRRepairRequest(Document):
             self.validate_equipment_not_blocked()
             self.initialiser_journal()
         else:
+            self.validate_not_locked()
             self.validate_journal_intact()
             self.validate_status_transition()
             self.ajouter_entree_journal()
+
+    def est_verrouillee(self):
+        """Vrai si la demande, telle qu'enregistrée, est Clôturée ou Annulée."""
+        if self.is_new():
+            return False
+        return est_demande_verrouillee(self.name)
+
+    def validate_not_locked(self):
+        avant = self.get_doc_before_save()
+        if avant and avant.status in ETATS_VERROUILLES:
+            frappe.throw(
+                _("La demande {0} est {1} : elle est verrouillée et ne peut plus être modifiée.").format(
+                    frappe.bold(self.name), frappe.bold(avant.status)
+                ),
+                title=_("Demande verrouillée"),
+            )
+
+    def on_trash(self):
+        if self.status not in STATUTS_SUPPRIMABLES:
+            frappe.throw(
+                _(
+                    "Suppression refusée : une demande ne peut être supprimée que si son statut est {0} (statut actuel : {1})."
+                ).format(
+                    " ou ".join(frappe.bold(statut) for statut in STATUTS_SUPPRIMABLES),
+                    frappe.bold(self.status),
+                ),
+                title=_("Suppression refusée"),
+            )
 
     def validate_reported_problem(self):
         # "Mandatory" laisse passer un texte fait uniquement d'espaces
