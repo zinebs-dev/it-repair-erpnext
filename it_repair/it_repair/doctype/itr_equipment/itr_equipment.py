@@ -10,6 +10,9 @@ class ITREquipment(Document):
 	def validate(self):
 		self.valider_serie_unique()
 
+	def on_trash(self):
+		self.refuser_suppression_si_reparations()
+
 	def valider_serie_unique(self):
 		"""Refuse un n° de série déjà utilisé par un autre équipement."""
 		if self.serial_no:
@@ -29,3 +32,26 @@ class ITREquipment(Document):
 				),
 				title=_("Numéro de série en double"),
 			)
+
+	def refuser_suppression_si_reparations(self):
+		"""Refuse la suppression d'un équipement qui a des demandes de réparation."""
+		demandes = frappe.get_all(
+			"ITR Repair Request",
+			filters={"equipment": self.name},
+			pluck="name",
+			limit=5,
+		)
+		if not demandes:
+			return
+
+		nb_total = frappe.db.count("ITR Repair Request", {"equipment": self.name})
+		liste = ", ".join(demandes)
+		if nb_total > len(demandes):
+			liste += ", …"
+
+		frappe.throw(
+			_(
+				"Impossible de supprimer l'équipement {0} : {1} demande(s) de réparation y sont liées ({2})."
+			).format(frappe.bold(self.name), nb_total, liste),
+			title=_("Suppression refusée"),
+		)
