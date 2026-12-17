@@ -3,14 +3,14 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import today
+from frappe.utils import now_datetime, today
 
 # Évite que le lanceur de tests crée les données de test ERPNext (Fiscal Year, etc.)
 test_ignore = ["Customer", "Item", "ITR Equipment", "User"]
 
 
 class TestITRRepairRequest(FrappeTestCase):
-	def creer_demande(self):
+	def creer_demande(self, **champs):
 		client = frappe.get_all("Customer", pluck="name", limit=1)
 		if not client:
 			client = [
@@ -32,6 +32,7 @@ class TestITRRepairRequest(FrappeTestCase):
 				"doctype": "ITR Repair Request",
 				"equipment": equipement.name,
 				"reported_problem": "Ne démarre plus",
+				**champs,
 			}
 		).insert(ignore_permissions=True)
 
@@ -92,3 +93,71 @@ class TestITRRepairRequest(FrappeTestCase):
 		self.amener_a(demande, "Clôturée")
 		with self.assertRaises(frappe.ValidationError):
 			self.changer_statut(demande, "En réparation")
+
+	def test_creation_ajoute_entree_initiale(self):
+		demande = self.creer_demande()
+		demande.reload()
+		self.assertEqual(len(demande.log), 1)
+		self.assertFalse(demande.log[0].old_status)
+		self.assertEqual(demande.log[0].new_status, "Nouvelle")
+		self.assertEqual(demande.log[0].user, frappe.session.user)
+
+	def test_creation_ignore_le_journal_fourni(self):
+		demande = self.creer_demande(
+			log=[{"new_status": "Clôturée", "old_status": "Terminée"}]
+		)
+		demande.reload()
+		self.assertEqual(len(demande.log), 1)
+		self.assertEqual(demande.log[0].new_status, "Nouvelle")
+
+	def test_parcours_complet_produit_4_changements(self):
+		demande = self.creer_demande()
+		self.amener_a(demande, "Clôturée")
+		demande.reload()
+		# 1 entrée de création + 4 changements : Nouvelle → Clôturée
+		self.assertEqual(len(demande.log), 5)
+		changements = [(l.old_status, l.new_status) for l in demande.log if l.old_status]
+		self.assertEqual(
+			changements,
+			[
+				("Nouvelle", "Diagnostiquée"),
+				("Diagnostiquée", "En réparation"),
+				("En réparation", "Terminée"),
+				("Terminée", "Clôturée"),
+			],
+		)
+
+	def test_entree_contient_utilisateur_et_date(self):
+		demande = self.creer_demande()
+		avant = now_datetime()
+		self.changer_statut(demande, "Annulée")
+		apres = now_datetime()
+		demande.reload()
+		entree = demande.log[-1]
+		self.assertEqual(entree.user, frappe.session.user)
+		self.assertTrue(avant <= entree.log_datetime <= apres)
+
+	def test_commentaire_du_changement(self):
+		demande = self.creer_demande()
+		demande.flags.status_comment = "Client injoignable"
+		self.changer_statut(demande, "Annulée")
+		demande.reload()
+		self.assertEqual(demande.log[-1].comment, "Client injoignable")
+
+	def test_ajout_manuel_refuse(self):
+		demande = self.creer_demande()
+		demande.append("log", {"old_status": "Nouvelle", "new_status": "Terminée"})
+		with self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
+
+	def test_suppression_manuelle_refusee(self):
+		demande = self.creer_demande()
+		demande.remove(demande.log[0])
+		with self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
+
+	def test_modification_manuelle_refusee(self):
+		demande = self.creer_demande()
+		demande.log[0].new_status = "Clôturée"
+		with self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
