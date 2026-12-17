@@ -117,6 +117,22 @@ Ce DocType représente une demande de réparation concernant un équipement.
 - Clôturée
 - Annulée
 
+### Transitions de statut
+
+Les transitions sont contrôlées dans le contrôleur Python (`TRANSITIONS`), qui est la source de vérité.
+
+| Depuis | Vers autorisés |
+|---|---|
+| Nouvelle | Diagnostiquée, Annulée |
+| Diagnostiquée | En réparation, Annulée |
+| En réparation | Attente pièces, Terminée, Annulée |
+| Attente pièces | En réparation, Annulée |
+| Terminée | En réparation (réouverture), Clôturée |
+| Clôturée | aucun (état final) |
+| Annulée | aucun (état final) |
+
+Une réparation terminée ne peut pas être annulée. La clôture n'est possible que depuis « Terminée » et renseigne la date de clôture.
+
 ### Règles métier
 
 - L'équipement est obligatoire.
