@@ -6,11 +6,16 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from it_repair.it_repair.doctype.itr_repair_request.itr_repair_request import (
+	ETATS_VERROUILLES,
+)
+
 
 class ITRRepairPart(Document):
 	# Frappe n'appelle pas automatiquement validate() sur les lignes d'une table enfant :
 	# c'est ITR Repair Request.validate_parts() qui le fait pour chaque pièce.
 	def validate(self):
+		self.valider_demande_non_verrouillee()
 		self.valider_quantite()
 		article = self.valider_article()
 		if not article:
@@ -21,6 +26,21 @@ class ITRRepairPart(Document):
 
 	def prefixe(self):
 		return _("Ligne {0} : ").format(self.idx) if self.idx else ""
+
+	def valider_demande_non_verrouillee(self):
+		"""Refuse l'ajout ou la modification d'une pièce si la demande parente est Clôturée ou Annulée."""
+		if not self.parent or self.parenttype != "ITR Repair Request":
+			return
+
+		statut = frappe.db.get_value("ITR Repair Request", self.parent, "status")
+		if statut in ETATS_VERROUILLES:
+			frappe.throw(
+				self.prefixe()
+				+ _(
+					"la demande {0} est {1} : les pièces ne peuvent plus être ajoutées ni modifiées."
+				).format(frappe.bold(self.parent), frappe.bold(statut)),
+				title=_("Demande verrouillée"),
+			)
 
 	def valider_quantite(self):
 		if flt(self.qty) <= 0:

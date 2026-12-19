@@ -85,3 +85,99 @@ class TestITRRepairPart(FrappeTestCase):
 		with patch(STOCK, return_value=0):
 			piece.validate()
 		self.assertEqual(piece.qty, 100)
+
+
+class TestITRRepairPartDemandeVerrouillee(FrappeTestCase):
+	"""Contrôle du statut de la demande parente."""
+
+	def creer_demande(self, statut):
+		client = frappe.get_all("Customer", pluck="name", limit=1)
+		if not client:
+			client = [
+				frappe.get_doc(
+					{"doctype": "Customer", "customer_name": "Client Test ITR"}
+				).insert(ignore_permissions=True).name
+			]
+		equipement = frappe.get_doc(
+			{
+				"doctype": "ITR Equipment",
+				"equipment_name": "PC test pièces",
+				"equipment_type": "Portable",
+				"customer": client[0],
+				"condition": "Bon",
+			}
+		).insert(ignore_permissions=True)
+		demande = frappe.get_doc(
+			{
+				"doctype": "ITR Repair Request",
+				"equipment": equipement.name,
+				"reported_problem": "Ne démarre plus",
+			}
+		).insert(ignore_permissions=True)
+		# On force le statut pour tester le contrôle, sans passer par toutes les transitions
+		frappe.db.set_value("ITR Repair Request", demande.name, "status", statut)
+		return frappe.get_doc("ITR Repair Request", demande.name)
+
+	def creer_article(self):
+		code = "ITR-TEST-" + frappe.generate_hash(length=6)
+		return frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": code,
+				"item_name": "Pièce " + code,
+				"item_group": "All Item Groups",
+				"stock_uom": "Nos",
+				"is_stock_item": 1,
+				"valuation_rate": 50,
+			}
+		).insert(ignore_permissions=True)
+
+	def test_ajout_piece_demande_cloturee_refuse(self):
+		demande = self.creer_demande("Clôturée")
+		article = self.creer_article()
+		demande.append("parts", {"item": article.name, "qty": 1})
+		with patch(STOCK, return_value=10), self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
+
+	def test_ajout_piece_demande_annulee_refuse(self):
+		demande = self.creer_demande("Annulée")
+		article = self.creer_article()
+		demande.append("parts", {"item": article.name, "qty": 1})
+		with patch(STOCK, return_value=10), self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
+
+	def test_ajout_piece_en_reparation_accepte(self):
+		demande = self.creer_demande("En réparation")
+		article = self.creer_article()
+		demande.append("parts", {"item": article.name, "qty": 2})
+		with patch(STOCK, return_value=10):
+			demande.save(ignore_permissions=True)
+		demande.reload()
+		self.assertEqual(len(demande.parts), 1)
+		self.assertEqual(demande.parts[0].amount, 100)
+
+	def test_modification_piece_demande_cloturee_refusee(self):
+		demande = self.creer_demande("En réparation")
+		article = self.creer_article()
+		demande.append("parts", {"item": article.name, "qty": 1})
+		with patch(STOCK, return_value=10):
+			demande.save(ignore_permissions=True)
+
+		frappe.db.set_value("ITR Repair Request", demande.name, "status", "Clôturée")
+		demande = frappe.get_doc("ITR Repair Request", demande.name)
+		demande.parts[0].qty = 3
+		with patch(STOCK, return_value=10), self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
+
+	def test_suppression_piece_demande_cloturee_refusee(self):
+		demande = self.creer_demande("En réparation")
+		article = self.creer_article()
+		demande.append("parts", {"item": article.name, "qty": 1})
+		with patch(STOCK, return_value=10):
+			demande.save(ignore_permissions=True)
+
+		frappe.db.set_value("ITR Repair Request", demande.name, "status", "Clôturée")
+		demande = frappe.get_doc("ITR Repair Request", demande.name)
+		demande.remove(demande.parts[0])
+		with self.assertRaises(frappe.ValidationError):
+			demande.save(ignore_permissions=True)
