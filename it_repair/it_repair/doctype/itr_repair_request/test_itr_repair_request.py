@@ -8,7 +8,9 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import now_datetime, today
 
 from it_repair.it_repair.doctype.itr_repair_request.itr_repair_request import (
+	changer_statut as changer_statut_demande,
 	est_demande_verrouillee,
+	transitions_autorisees,
 )
 
 # Évite que le lanceur de tests crée les données de test ERPNext (Fiscal Year, etc.)
@@ -273,3 +275,56 @@ class TestITRRepairRequest(FrappeTestCase):
 		demande.save(ignore_permissions=True)
 		demande.reload()
 		self.assertEqual(demande.total_parts_cost, 0)
+
+	def test_transitions_autorisees_selon_le_statut(self):
+		demande = self.creer_demande()
+		self.assertEqual(transitions_autorisees(demande.name), ["Diagnostiquée", "Annulée"])
+		self.amener_a(demande, "Terminée")
+		self.assertEqual(transitions_autorisees(demande.name), ["En réparation", "Clôturée"])
+
+	def test_aucune_transition_sur_demande_cloturee_ou_annulee(self):
+		cloturee = self.creer_demande()
+		self.amener_a(cloturee, "Clôturée")
+		self.assertEqual(transitions_autorisees(cloturee.name), [])
+
+		annulee = self.creer_demande()
+		self.changer_statut(annulee, "Annulée")
+		self.assertEqual(transitions_autorisees(annulee.name), [])
+
+	def test_changer_statut_par_le_controleur_avec_commentaire(self):
+		demande = self.creer_demande()
+		frappe.db.set_value("ITR Repair Request", demande.name, "diagnosis", "Carte mère HS")
+		changer_statut_demande(demande.name, "Diagnostiquée", "Contrôle effectué")
+		demande.reload()
+		self.assertEqual(demande.status, "Diagnostiquée")
+		self.assertEqual(demande.log[-1].new_status, "Diagnostiquée")
+		self.assertEqual(demande.log[-1].comment, "Contrôle effectué")
+
+	def test_changer_statut_refuse_une_transition_interdite(self):
+		demande = self.creer_demande()
+		with self.assertRaises(frappe.ValidationError):
+			changer_statut_demande(demande.name, "Clôturée")
+		demande.reload()
+		self.assertEqual(demande.status, "Nouvelle")
+
+	def test_changer_statut_sans_diagnostic_refuse(self):
+		demande = self.creer_demande()
+		with self.assertRaises(frappe.ValidationError):
+			changer_statut_demande(demande.name, "Diagnostiquée")
+
+	def test_parcours_de_la_demo_avec_les_actions_de_statut(self):
+		demande = self.creer_demande()
+		frappe.db.set_value("ITR Repair Request", demande.name, "diagnosis", "Carte mère HS")
+		for statut in [
+			"Diagnostiquée",
+			"En réparation",
+			"Attente pièces",
+			"En réparation",
+			"Terminée",
+			"Clôturée",
+		]:
+			changer_statut_demande(demande.name, statut)
+		demande.reload()
+		self.assertEqual(demande.status, "Clôturée")
+		self.assertEqual(str(demande.closing_date), today())
+		self.assertEqual(len(demande.log), 7)

@@ -199,3 +199,26 @@ class ITRRepairRequest(Document):
                 "comment": self.flags.get("status_comment"),
             },
         )
+
+
+@frappe.whitelist()
+def transitions_autorisees(demande):
+    """Statuts vers lesquels la demande peut passer (utilisé par les boutons du formulaire)."""
+    frappe.has_permission("ITR Repair Request", "read", demande, throw=True)
+    statut = frappe.db.get_value("ITR Repair Request", demande, "status")
+    return list(TRANSITIONS.get(statut, []))
+
+
+@frappe.whitelist()
+def changer_statut(demande, statut, commentaire=None):
+    """Change le statut d'une demande.
+
+    Toutes les règles (transitions, diagnostic, verrouillage, journal) restent dans
+    le contrôleur : cette fonction ne fait que demander le changement et enregistrer.
+    """
+    doc = frappe.get_doc("ITR Repair Request", demande)
+    doc.check_permission("write")
+    doc.flags.status_comment = (commentaire or "").strip() or None
+    doc.status = statut
+    doc.save()
+    return doc.status
