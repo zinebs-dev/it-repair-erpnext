@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, now_datetime, today
+from frappe.utils import flt, get_datetime, now_datetime, today
 
 # Transitions de statut autorisées (source de vérité).
 # Clôturée et Annulée sont des états finals : aucune sortie possible.
@@ -35,6 +35,7 @@ class ITRRepairRequest(Document):
     def validate(self):
         self.validate_reported_problem()
         self.validate_parts()
+        self.calculer_cout_total_pieces()
         self.set_customer_from_equipment()
         if self.is_new():
             self.status = "Nouvelle"
@@ -83,6 +84,13 @@ class ITRRepairRequest(Document):
         # Frappe n'appelle pas validate() sur les lignes enfants : on le fait ici
         for part in self.parts:
             part.validate()
+
+    def calculer_cout_total_pieces(self):
+        # Recalculé à chaque enregistrement : ajout, modification ou suppression de ligne
+        self.total_parts_cost = flt(
+            sum(flt(piece.amount) for piece in self.parts),
+            self.precision("total_parts_cost"),
+        )
 
     def set_customer_from_equipment(self):
         if not self.equipment:

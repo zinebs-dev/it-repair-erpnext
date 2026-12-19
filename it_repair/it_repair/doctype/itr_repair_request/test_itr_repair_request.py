@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Zineb and Contributors
 # See license.txt
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import now_datetime, today
@@ -11,6 +13,8 @@ from it_repair.it_repair.doctype.itr_repair_request.itr_repair_request import (
 
 # Évite que le lanceur de tests crée les données de test ERPNext (Fiscal Year, etc.)
 test_ignore = ["Customer", "Item", "ITR Equipment", "User"]
+
+STOCK = "it_repair.it_repair.doctype.itr_repair_part.itr_repair_part.ITRRepairPart.get_stock_disponible"
 
 
 class TestITRRepairRequest(FrappeTestCase):
@@ -210,3 +214,62 @@ class TestITRRepairRequest(FrappeTestCase):
 		demande = self.creer_demande()
 		self.amener_a(demande, "Clôturée")
 		self.assertTrue(est_demande_verrouillee(demande.name))
+
+	def creer_article(self, valuation_rate):
+		code = "ITR-TEST-" + frappe.generate_hash(length=6)
+		return frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": code,
+				"item_name": "Pièce " + code,
+				"item_group": "All Item Groups",
+				"stock_uom": "Nos",
+				"is_stock_item": 1,
+				"valuation_rate": valuation_rate,
+			}
+		).insert(ignore_permissions=True)
+
+	def creer_demande_avec_deux_pieces(self):
+		demande = self.creer_demande()
+		ecran = self.creer_article(50)
+		ssd = self.creer_article(30)
+		demande.append("parts", {"item": ecran.name, "qty": 2})
+		demande.append("parts", {"item": ssd.name, "qty": 3})
+		with patch(STOCK, return_value=100):
+			demande.save(ignore_permissions=True)
+		return demande
+
+	def test_cout_total_sans_piece(self):
+		demande = self.creer_demande()
+		self.assertEqual(demande.total_parts_cost, 0)
+
+	def test_deux_pieces_donnent_la_somme_exacte(self):
+		demande = self.creer_demande_avec_deux_pieces()
+		demande.reload()
+		# 2 x 50 + 3 x 30
+		self.assertEqual(demande.total_parts_cost, 190)
+
+	def test_modifier_une_piece_met_a_jour_le_total(self):
+		demande = self.creer_demande_avec_deux_pieces()
+		demande.parts[0].qty = 4
+		with patch(STOCK, return_value=100):
+			demande.save(ignore_permissions=True)
+		demande.reload()
+		# 4 x 50 + 3 x 30
+		self.assertEqual(demande.total_parts_cost, 290)
+
+	def test_supprimer_une_ligne_met_a_jour_le_total(self):
+		demande = self.creer_demande_avec_deux_pieces()
+		demande.remove(demande.parts[0])
+		with patch(STOCK, return_value=100):
+			demande.save(ignore_permissions=True)
+		demande.reload()
+		self.assertEqual(len(demande.parts), 1)
+		self.assertEqual(demande.total_parts_cost, 90)
+
+	def test_supprimer_toutes_les_lignes_remet_le_total_a_zero(self):
+		demande = self.creer_demande_avec_deux_pieces()
+		demande.set("parts", [])
+		demande.save(ignore_permissions=True)
+		demande.reload()
+		self.assertEqual(demande.total_parts_cost, 0)
