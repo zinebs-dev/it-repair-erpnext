@@ -321,3 +321,33 @@ Les tests doivent couvrir notamment :
 | Demande de réparation | `REP-.#####` |
 
 Les noms techniques des DocTypes et des champs doivent rester en anglais et utiliser le format `snake_case` pour les champs.
+
+---
+
+## 12. Rôles et permissions
+
+Deux rôles propres au projet sont créés par l'application (fixtures `it_repair/fixtures/role.json`) et recréés à l'installation sur un site vierge :
+
+- **ITR Technicien** : réalise les réparations (équipements et demandes), sans pouvoir supprimer.
+- **ITR Responsable** : gère l'ensemble, y compris la suppression.
+
+Un utilisateur sans rôle ITR n'a accès à aucune donnée ITR. Le rôle `System Manager` conserve tous les droits.
+
+### Matrice des droits
+
+| DocType | Droit | ITR Technicien | ITR Responsable |
+|---|---|:-:|:-:|
+| ITR Equipment | Lecture | Oui | Oui |
+| ITR Equipment | Écriture | Oui | Oui |
+| ITR Equipment | Création | Oui | Oui |
+| ITR Equipment | Suppression | Non | Oui |
+| ITR Repair Request | Lecture | Oui | Oui |
+| ITR Repair Request | Écriture | Oui | Oui |
+| ITR Repair Request | Création | Oui | Oui |
+| ITR Repair Request | Suppression | Non | Oui |
+
+Autres droits : le technicien peut imprimer et obtenir des rapports ; le responsable peut en plus envoyer par e-mail et partager (et exporter, pour les équipements).
+
+`ITR Repair Part` et `ITR Repair Log` sont des tables enfants : leurs droits sont ceux de la demande de réparation qui les contient, il n'y a donc pas de permission propre à définir sur ces deux DocTypes.
+
+La suppression d'une demande reste de plus limitée par les règles métier (statut « Nouvelle » ou « Annulée »), et celle d'un équipement est refusée s'il a des réparations.
