@@ -5,6 +5,16 @@ app_description = "gestion des réparations de matériel informatique"
 app_email = "zineb.salihi@etu.uae.ac.ma"
 app_license = "mit"
 
+# Fixtures
+# --------
+# Rôles du projet, exportés dans it_repair/fixtures/role.json et recréés à chaque installation ou migration
+fixtures = [
+	{
+		"dt": "Role",
+		"filters": [["name", "in", ["ITR Technicien", "ITR Responsable"]]],
+	}
+]
+
 # Apps
 # ------------------
 
